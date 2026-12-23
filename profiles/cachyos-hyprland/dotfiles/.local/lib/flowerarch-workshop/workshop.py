@@ -30,7 +30,7 @@ TYPES = {"scene": "Scene", "video": "Video", "web": "Web"}
 SCALING = {"fill": "Fill", "fit": "Fit", "stretch": "Stretch", "default": "Original"}
 DEFAULTS = {"fps": 30, "scaling": "fill", "monitor": "", "pause_fullscreen": True, "pause_gaming": True}
 EVENTS = (b"workspacev2>>", b"activespecialv2>>", b"fullscreen>>", b"closewindow>>",
-          b"movewindowv2>>", b"focusedmonv2>>", b"openwindow>>")
+          b"movewindowv2>>", b"focusedmonv2>>", b"openwindow>>", b"changeworkspaceid>>")
 
 
 @dataclass(frozen=True)
@@ -137,7 +137,8 @@ class Property:
 def parse_properties(stdout, project):
     properties = []
     current = None
-    raw = (project.metadata.get("general") or {}).get("properties") or {}
+    general = project.metadata.get("general")
+    raw = general.get("properties") if isinstance(general, dict) else None
     if not isinstance(raw, dict):
         raw = {}
     for line in stdout.splitlines():
@@ -255,7 +256,33 @@ def apply_lock():
     directory.mkdir(mode=0o700, exist_ok=True)
     with (directory / "lock").open("a") as file:
         fcntl.flock(file, fcntl.LOCK_EX)
-        yield directory / "pending.json"
+        stage = directory / "pending.json"
+        stage.unlink(missing_ok=True)
+        try:
+            yield stage
+        finally:
+            stage.unlink(missing_ok=True)
+
+
+def take_pending():
+    if not os.environ.get("NOTIFY_SOCKET"):
+        return None
+    directory = runtime_dir()
+    stage = directory / "pending.json"
+    if not stage.is_file():
+        return None
+    with (directory / "lock").open("a") as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            # The Apply caller holds the lock while waiting for service startup.
+            try:
+                return read_json(stage)
+            finally:
+                stage.unlink(missing_ok=True)
+        # An interrupted Apply must not make an abandoned draft live at login.
+        stage.unlink(missing_ok=True)
+    return None
 
 
 def hypr_json(command):
@@ -272,9 +299,13 @@ def renderer_running():
 
 
 def renderer_options(selection):
-    options = DEFAULTS | selection.get("renderer", {})
+    saved = selection.get("renderer", {})
+    if not isinstance(saved, dict):
+        raise ValueError("Invalid renderer options.")
+    options = DEFAULTS | saved
     if (type(options["fps"]) is not int or not 1 <= options["fps"] <= 120
-            or options["scaling"] not in SCALING or not isinstance(options["monitor"], str)
+            or not isinstance(options["scaling"], str) or options["scaling"] not in SCALING
+            or not isinstance(options["monitor"], str)
             or any(type(options[key]) is not bool for key in ("pause_fullscreen", "pause_gaming"))):
         raise ValueError("Invalid renderer options.")
     return {key: options[key] for key in DEFAULTS}
@@ -369,14 +400,22 @@ def show(selection, commit=False):
                 atomic_json(STATE, selection)
             notify_ready()
             paused, refresh, pending = False, True, b""
+            next_refresh = 0
             while proc.poll() is None:
-                if refresh:
-                    pause = should_pause(options)
+                now = time.monotonic()
+                if refresh or now >= next_refresh:
+                    # A game tag can change after its move event; a periodic
+                    # refresh also recovers from transient IPC errors.
+                    try:
+                        pause = should_pause(options)
+                    except (OSError, subprocess.SubprocessError, ValueError):
+                        pause = paused
                     if pause != paused:
                         os.killpg(proc.pid, signal.SIGSTOP if pause else signal.SIGCONT)
                         paused = pause
                         print("Wallpaper paused" if paused else "Wallpaper resumed", flush=True)
                     refresh = False
+                    next_refresh = now + 1
                 if not select.select([events], [], [], 1)[0]:
                     continue
                 data = events.recv(8192)
@@ -433,7 +472,7 @@ def apply(project, options, values, unit=SERVICE):
                 else:
                     STATE.unlink(missing_ok=True)
             try:
-                service("start" if previous.get("enabled") else "stop", unit)
+                service("restart" if previous.get("enabled") else "stop", unit)
             except RuntimeError as rollback:
                 raise RuntimeError(f"Could not apply the wallpaper or restart the previous one: {rollback}") from error
             raise RuntimeError(f"Could not apply the wallpaper. The previous selection was kept.\n{error}") from error
@@ -463,15 +502,10 @@ def main():
         parser.error("a Workshop ID is required")
     if args.action == "restore":
         signal.signal(signal.SIGTERM, stop)
-        stage = runtime_dir() / "pending.json"
-        staged = bool(os.environ.get("NOTIFY_SOCKET")) and stage.exists()
-        try:
-            selection = read_json(stage) if staged else read_selection()
-        finally:
-            if staged:
-                stage.unlink(missing_ok=True)
+        draft = take_pending()
+        selection = draft if draft is not None else read_selection()
         if selection.get("enabled"):
-            show(selection, commit=staged)
+            show(selection, commit=draft is not None)
         else:
             notify_ready()
     elif args.action == "preview":

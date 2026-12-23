@@ -22,7 +22,8 @@ from gi.repository import GdkPixbuf, Gio, GLib
 
 IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".avif"}
 VIDEOS = {".mp4", ".webm", ".mkv", ".mov", ".m4v"}
-THUMBNAIL = (144, 92)
+# Keep some room to crop wide or tall art into a 72×46 card at 2× scale.
+THUMBNAIL = (256, 256)
 PREVIEW = (2560, 1600)
 CACHE_VERSION = 4
 CACHE_OPTION = "tEXt::WorkshopArtwork"
@@ -38,6 +39,15 @@ class Artwork:
     kind: str
     width: int
     height: int
+
+
+def image_bounds(width, height, frame_width, frame_height, scale_factor, *, cover):
+    if cover:
+        scale = max(frame_width / width, frame_height / height)
+    else:
+        scale = min(frame_width / width, frame_height / height, 1 / scale_factor)
+    width, height = width * scale, height * scale
+    return (frame_width - width) / 2, (frame_height - height) / 2, width, height
 
 
 def local_file(root, reference, relative_to=None):

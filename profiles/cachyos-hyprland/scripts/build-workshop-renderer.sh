@@ -44,9 +44,13 @@ if ((EUID == 0)); then
     printf 'Run this build as your desktop user, without sudo.\n' >&2
     exit 1
 fi
-for tool in git cmake c++ make pkg-config; do
+for tool in git cmake c++ make pkg-config wayland-scanner; do
     command -v "$tool" >/dev/null || { printf 'Missing build tool: %s\n' "$tool" >&2; exit 1; }
 done
+if ! pkg-config --exists wayland-cursor wayland-protocols egl wayland-egl; then
+    printf 'Wayland/layer-shell is required: install wayland, wayland-protocols, and EGL development files.\n' >&2
+    exit 1
+fi
 
 if [[ -L "$work" ]]; then
     printf 'Refusing symlinked build directory: %s\n' "$work" >&2
