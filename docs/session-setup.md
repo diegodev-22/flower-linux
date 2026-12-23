@@ -5,7 +5,7 @@ Dotfile deployment and session integration are separate. The dotfile installer c
 ## What happens automatically
 
 - At a future Hyprland login, UWSM discovers `~/.config/autostart/flowerarch-session-apps.desktop`.
-- Its Hyprland handler starts Discord and Spotify on workspace 1 only when the corresponding executable exists and an exact-name process check finds no instance for the current user. The new startup windows are then parked. Running applications are not launched a second time.
+- Its Hyprland handler starts Discord and Spotify on workspace 1 only when the corresponding executable exists and an exact-name process check finds no instance for the current user. Marked startup windows bypass ordinary overflow until they can be parked, and Discord's updater is not parked in place of its main window. The parked window's origin is workspace 1; restore it from the taskbar or a switcher.
 - Hyprland starts Noctalia as part of the compositor session. It selects `~/.local/bin/noctalia-system-bar` when present and otherwise uses the package-managed `noctalia`.
 - The Workshop wallpaper service is **not** enabled by the dotfile installer.
 
@@ -18,7 +18,7 @@ profiles/cachyos-hyprland/scripts/setup-session.sh --dry-run --workshop
 profiles/cachyos-hyprland/scripts/setup-session.sh --apply --workshop
 ```
 
-The script creates the `graphical-session.target.wants/flowerarch-workshop-wallpaper.service` link and reloads unit definitions for the real user home. It never uses `--now`, `start`, or `restart`; no application or service is started in the current session. The unit's path conditions make it run on a later graphical session only when a local wallpaper selection or pending selection exists. Without `--workshop`, the script leaves service enablement unchanged. A custom `--home` is an offline/disposable test and never reloads the live user manager.
+The script creates the `graphical-session.target.wants/flowerarch-workshop-wallpaper.service` link and reloads unit definitions for the real user home. It accepts an existing link created by `systemctl enable` and honors `FLOWER_WORKSHOP_RENDERER` when set in that user's environment. The setup script does not use `--now`, `start`, or `restart`. At a later graphical login the service uses the saved wallpaper selection; pending drafts without a live Apply caller are discarded. Without `--workshop`, the script leaves service enablement unchanged. An explicit `--home` is offline and never reloads the live user manager.
 
 For the manual systemd equivalent, after copying files and when ready to enable only future-session behavior:
 
