@@ -22,11 +22,11 @@ local function task_tile(task, output, workspace)
     -- Button glyph slots deliberately tint their image. Keep the icon as a
     -- regular image child to preserve the desktop entry's original colors.
     local icon = path and ui.image({ path = path, width = 18, height = 18, colorize = false })
-        or ui.glyph({ name = "app-window", size = 17, color = "on_surface_variant" })
+        or ui.glyph({ name = "app-window", size = 18, color = "on_surface_variant" })
     local title = task.title ~= "" and task.title or app
-    return ui.column({
+    return ui.row({
         key = task.id, width = 24, height = 27,
-        align = "center", justify = "center", gap = 2,
+        align = "center", justify = "center",
         fill = task.active and "primary/0.28" or nil,
         radius = task.active and 7 or nil,
         opacity = task.active and 1 or 0.68,
@@ -36,9 +36,7 @@ local function task_tile(task, output, workspace)
             noctalia.runAsync({ "hyprctl", "eval", code })
         end,
         onHover = "onTaskHover",
-    }, {
-        ui.row({ height = 20, align = "center" }, { icon }),
-    })
+    }, { icon })
 end
 
 local function render(snapshot, output)

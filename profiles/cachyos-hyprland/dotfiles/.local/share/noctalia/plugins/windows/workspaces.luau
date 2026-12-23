@@ -7,7 +7,10 @@ local function indicator(workspace)
     local isGaming = workspace.game
     local fill = workspace.urgent and "error" or workspace.active and "primary/0.28" or "surface"
     local ink = workspace.urgent and "on_error" or workspace.active and "on_surface" or "on_surface_variant"
-    local label = ui.label({ text = workspace.name, size = 11, fontFamily = "Noto Sans", fontWeight = "medium", color = ink })
+    local label = ui.label({
+        text = workspace.name, fontSize = 11, fontFamily = "Noto Sans",
+        fontWeight = "medium", baseline = "inkCentered", color = ink,
+    })
     local contents = isGaming and { ui.glyph({ name = "device-gamepad-2", size = 14, color = ink }), label }
         or { label }
     local action = ("local w=hl.get_workspace(%q); if w then hl.dispatch(hl.dsp.focus({workspace=w})) end")
