@@ -103,6 +103,7 @@ for _, m in ipairs(floatApps) do hl.window_rule({ match = m, float = true }) end
 
 -- Float Common Modals
 local modalMatches = {
+    { modal = true },
     { title = "^(Open|Authentication Required|Add Folder to Workspace|Choose Files|Save As|Confirm to replace files|File Operation Progress)$" },
     { initial_title = "^(Open File)$" },
     { class = "^([Xx]dg-desktop-portal-gtk)$" },
