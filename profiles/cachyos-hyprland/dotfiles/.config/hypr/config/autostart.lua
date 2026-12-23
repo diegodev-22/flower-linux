@@ -6,8 +6,12 @@ local launched = false
 local pending = {}
 local launch_marker = "FLOWERARCH_STARTUP_MINIMIZED=1"
 local startup_apps = {
-    discord = { process = "discord", command = "/usr/bin/discord --url --" },
-    spotify = { process = "spotify|spotify-launcher", command = "/usr/bin/spotify-launcher" },
+    discord = { process = "discord", binary = "/usr/bin/discord", command = "/usr/bin/discord --url --" },
+    spotify = {
+        process = "spotify|spotify-launcher",
+        binary = "/usr/bin/spotify-launcher",
+        command = "/usr/bin/spotify-launcher",
+    },
 }
 
 -- Called by UWSM's XDG autostart, after the Wayland session is ready.
@@ -16,8 +20,8 @@ function autostart.start_minimized_apps()
     launched = true
     for name, app in pairs(startup_apps) do
         pending[name] = true
-        hl.exec_cmd(("pgrep -u \"$(id -u)\" -ix '%s' >/dev/null || exec env %s %s")
-            :format(app.process, launch_marker, app.command),
+        hl.exec_cmd(("if [ -x '%s' ] && ! pgrep -u \"$(id -u)\" -ix '%s' >/dev/null; then exec env %s %s; fi")
+            :format(app.binary, app.process, launch_marker, app.command),
             { workspace = "1 silent", no_initial_focus = true })
     end
 end

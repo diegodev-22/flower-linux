@@ -33,6 +33,7 @@ import ast
 import configparser
 import json
 from pathlib import Path
+import re
 import sys
 import tomllib
 
@@ -42,6 +43,52 @@ except ImportError:
     tinycss2 = None
 
 root = Path(sys.argv[1])
+manifest = tomllib.loads((root / "manifest.toml").read_text(encoding="utf-8"))
+package_files = manifest["packages"]
+package_sets = {}
+for name in ("official", "optional", "aur"):
+    relative = package_files[name]
+    path = root / relative
+    if not path.is_file() or path.is_symlink():
+        sys.exit(f"Invalid package list path: {relative}")
+    packages = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        package = line.partition("#")[0].strip()
+        if not package:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9@._+-]+", package):
+            sys.exit(f"{relative}:{line_number}: invalid package name: {package}")
+        if package in packages:
+            sys.exit(f"{relative}:{line_number}: duplicate package: {package}")
+        packages.append(package)
+    if not packages:
+        sys.exit(f"Empty package list: {relative}")
+    package_sets[name] = set(packages)
+if package_sets["official"] & package_sets["optional"]:
+    sys.exit("Packages must not be repeated between official.txt and optional.txt")
+if package_sets["aur"] & (package_sets["official"] | package_sets["optional"]):
+    sys.exit("AUR packages must not be repeated in repository package lists")
+
+noctalia = manifest["noctalia_center_ink"]
+renderer = manifest["workshop_renderer"]
+if noctalia["ref"] != "v5.8.0" or not re.fullmatch(r"[0-9a-f]{40}", noctalia["commit"]):
+    sys.exit("Noctalia must pin v5.8.0 to an exact Git commit")
+if not re.fullmatch(r"[0-9a-f]{40}", renderer["commit"]):
+    sys.exit("Workshop renderer must pin an exact Git commit")
+if "has no recorded Git revision" not in renderer["provenance"]:
+    sys.exit("Renderer provenance must disclose that the active build is unrecorded")
+noctalia_build = (root / "scripts/build-noctalia.sh").read_text(encoding="utf-8")
+renderer_build = (root / "scripts/build-workshop-renderer.sh").read_text(encoding="utf-8")
+for expected in (noctalia["source"], f"source_ref={noctalia['ref']}",
+                 f"source_commit={noctalia['commit']}", noctalia["patch"]):
+    if expected not in noctalia_build:
+        sys.exit(f"Noctalia build script does not match manifest pin: {expected}")
+for expected in (renderer["source"], f"source_commit={renderer['commit']}"):
+    if expected not in renderer_build:
+        sys.exit(f"Renderer build script does not match manifest pin: {expected}")
+if renderer["install_binary"] != ".local/opt/linux-wallpaperengine/linux-wallpaperengine":
+    sys.exit("Renderer install path does not match the profile manager")
+
 dotfiles = root / "dotfiles"
 for path in root.rglob("*"):
     if path.is_symlink():
