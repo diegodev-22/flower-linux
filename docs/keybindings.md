@@ -1,6 +1,6 @@
 # Keybindings
 
-The authoritative list is `dotfiles/.config/hypr/config/binds.lua` in the profile. `Super` is the logo key. The reference layout is US and Right Alt is Compose; number-row workspace bindings use physical positions so they also work on layouts such as AZERTY.
+The authoritative list is `dotfiles/.config/hypr/config/binds.lua` in the profile. `Super` is the logo key. The default keyboard layout is US and Right Alt is Compose (`compose:ralt`); use a host override for a different laptop layout. Number-row workspace bindings use physical positions so they also work on layouts such as AZERTY.
 
 | Binding | Action |
 | --- | --- |
@@ -21,4 +21,4 @@ The authoritative list is `dotfiles/.config/hypr/config/binds.lua` in the profil
 | `Super+Alt+Left/Enter/Right` | Spotify previous, play/pause, next |
 | `Super+L`, `Super+Alt+C`, `Ctrl+Shift+Esc` | Lock, session menu, btop |
 
-Media, volume, and brightness hardware keys go to Noctalia. `Super+mouse drag` and `Super+right-mouse drag` move and resize. The touchpad uses four fingers horizontally to switch workspaces and three fingers down/up/left for close/fullscreen/float.
+Media, volume, and brightness hardware keys go to Noctalia. `Super+mouse drag` and `Super+right-mouse drag` move and resize. The touchpad uses four fingers horizontally to switch workspaces and three fingers down/up/left for close/fullscreen/float. The default `capitaine-cursors` theme is exported through the user environment at 24 px; override it locally if the laptop needs a different pointer theme or size. Alacritty is the default terminal (100×30, 80% opacity, 10,000-line scrollback, system monospace at 12 pt); Kitty remains configured as an alternative. Both import Noctalia-generated colors. `Super+Shift+E` opens Nano in Alacritty.

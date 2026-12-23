@@ -4,7 +4,8 @@ A reproducible CachyOS desktop profile for Hyprland and Noctalia. The profile in
 
 | Start here | Details |
 | --- | --- |
-| [Installation](docs/installation.md) | Packages, dry run, and laptop-specific settings |
+| [Installation](docs/installation.md) | Package plans, user files, session setup, and laptop-specific settings |
+| [Local builds](docs/local-builds.md) | Pinned Noctalia patch and Workshop renderer workflows |
 | [Architecture and source inventory](docs/architecture.md) | Active files, services, runtime names, and software provenance |
 | [Keybindings](docs/keybindings.md) | Keyboard, pointer, and touchpad controls |
 | [Workspaces and Alt+Tab](docs/workspaces-and-alt-tab.md) | Layout, parking, compaction, and switcher behavior |

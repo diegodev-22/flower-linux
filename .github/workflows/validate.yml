@@ -39,14 +39,41 @@ jobs:
           profile=profiles/cachyos-hyprland
           "$profile/scripts/validate.sh"
           shellcheck "$profile/scripts/"*.sh "$profile/dotfiles/.local/bin/flowerarch-epic-games-launcher"
+          "$profile/scripts/install-packages.sh" --dry-run --sets official,optional,aur
+          "$profile/scripts/build-noctalia.sh" --dry-run
+          "$profile/scripts/build-workshop-renderer.sh" --dry-run
       - name: Check the Noctalia patch against its upstream tag
         shell: bash
         run: |
           upstream="$(mktemp -d "$RUNNER_TEMP/noctalia.XXXXXXXX")"
-          curl -fsSL https://codeload.github.com/noctalia-dev/noctalia/tar.gz/refs/tags/v5.8.0 |
-            tar -xz --strip-components=1 -C "$upstream"
+          git -C "$upstream" init --quiet
+          git -C "$upstream" remote add origin https://github.com/noctalia-dev/noctalia.git
+          git -C "$upstream" fetch --quiet --depth=1 origin refs/tags/v5.8.0
+          actual="$(git -C "$upstream" rev-parse 'FETCH_HEAD^{commit}')"
+          test "$actual" = 102ad37c506cfa11607b041bb1f32e9c1cac1b36
+          git -C "$upstream" checkout --quiet --detach "$actual"
           git -C "$upstream" apply --check \
             "$GITHUB_WORKSPACE/profiles/cachyos-hyprland/scripts/noctalia-5.8.0-system-ink.patch"
+      - name: Verify the pinned renderer source and submodules
+        shell: bash
+        run: |
+          upstream="$(mktemp -d "$RUNNER_TEMP/workshop-renderer.XXXXXXXX")"
+          git -C "$upstream" init --quiet
+          git -C "$upstream" remote add origin https://github.com/Almamu/linux-wallpaperengine.git
+          git -C "$upstream" fetch --quiet --depth=1 origin a0ddce586e9ff12e9d31ca6b103f6036cc1b68fe
+          git -C "$upstream" checkout --quiet --detach a0ddce586e9ff12e9d31ca6b103f6036cc1b68fe
+          git -C "$upstream" submodule update --init --recursive --depth=1
+          test "$(git -C "$upstream" rev-parse HEAD)" = a0ddce586e9ff12e9d31ca6b103f6036cc1b68fe
+          testdata="$(git -C "$upstream/src/External/quickjs" ls-tree HEAD test262 |
+            awk '$1 == "160000" { print $3 }')"
+          bad_submodules="$(git -C "$upstream" submodule status --recursive |
+            awk -v testdata="$testdata" \
+              '$1 ~ /^[-+U]/ && !($1 == "-" testdata && $2 == "src/External/quickjs/test262") { print }')"
+          if [[ -n "$bad_submodules" ]]; then
+            echo 'A renderer build submodule does not match its pinned gitlink.' >&2
+            echo "$bad_submodules" >&2
+            exit 1
+          fi
       - name: Check installer in a disposable home
         run: |
           install=profiles/cachyos-hyprland/scripts/install.sh
@@ -61,5 +88,56 @@ jobs:
           test "$(cat "$backup/files/.config/noctalia/config.toml")" = original
           test -x "$home/.local/bin/flower-workshop-wallpaper"
           test "$("$install" --home "$home" --apply)" = 'Already up to date.'
+          renderer="$home/.local/opt/linux-wallpaperengine/linux-wallpaperengine"
+          mkdir -p "$(dirname "$renderer")"
+          printf '#!/bin/sh\nexit 0\n' > "$renderer"
+          chmod 755 "$renderer"
+          setup=profiles/cachyos-hyprland/scripts/setup-session.sh
+          wants="$home/.config/systemd/user/graphical-session.target.wants/flowerarch-workshop-wallpaper.service"
+          "$setup" --home "$home" --dry-run --workshop
+          test ! -e "$wants"
+          "$setup" --home "$home" --apply --workshop
+          test -L "$wants"
+          test "$(readlink "$wants")" = ../flowerarch-workshop-wallpaper.service
+          "$setup" --home "$home" --apply --workshop
+      - name: Test package apply with harmless command stubs
+        shell: bash
+        run: |
+          tools="$(mktemp -d "$RUNNER_TEMP/package-stubs.XXXXXXXX")"
+          log="$RUNNER_TEMP/package-stub.log"
+          export FLOWER_PACKAGE_TEST_LOG="$log"
+          export PATH="$tools:$PATH"
+          cat > "$tools/pacman" <<'EOF'
+          #!/usr/bin/env bash
+          if [[ "${1-}" == -Qu ]]; then
+            [[ "${PACMAN_PENDING-}" != yes ]] || printf 'example 1 -> 2\n'
+            exit 0
+          fi
+          printf 'pacman %s\n' "$*" >> "$FLOWER_PACKAGE_TEST_LOG"
+          EOF
+          cat > "$tools/sudo" <<'EOF'
+          #!/usr/bin/env bash
+          printf 'sudo %s\n' "$*" >> "$FLOWER_PACKAGE_TEST_LOG"
+          exec "$@"
+          EOF
+          cat > "$tools/yay" <<'EOF'
+          #!/usr/bin/env bash
+          printf 'yay %s\n' "$*" >> "$FLOWER_PACKAGE_TEST_LOG"
+          EOF
+          chmod 755 "$tools/"*
+          packages=profiles/cachyos-hyprland/scripts/install-packages.sh
+          "$packages" --apply --sets official,aur
+          grep -q '^pacman -S --needed ' "$log"
+          grep -q '^yay -S --needed --editmenu --diffmenu google-chrome$' "$log"
+          if grep -Eq '(^| )pacman (-Sy|-Syu|-Su)( |$)' "$log"; then
+            echo 'Package workflow attempted a system refresh or upgrade.' >&2
+            exit 1
+          fi
+          : > "$log"
+          if PACMAN_PENDING=yes "$packages" --apply --sets official; then
+            echo 'Package workflow did not reject pending system updates.' >&2
+            exit 1
+          fi
+          test ! -s "$log"
       - name: Scan Git history for secrets
         run: gitleaks git --redact --no-banner

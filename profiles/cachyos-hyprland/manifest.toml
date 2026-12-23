@@ -36,14 +36,16 @@ optional = "packages/optional.txt"
 [noctalia_center_ink]
 source = "https://github.com/noctalia-dev/noctalia"
 ref = "v5.8.0"
+commit = "102ad37c506cfa11607b041bb1f32e9c1cac1b36"
 license = "MIT"
 patch = "scripts/noctalia-5.8.0-system-ink.patch"
 install_binary = ".local/bin/noctalia-system-bar"
 
 [workshop_renderer]
 source = "https://github.com/Almamu/linux-wallpaperengine"
+commit = "a0ddce586e9ff12e9d31ca6b103f6036cc1b68fe"
 install_binary = ".local/opt/linux-wallpaperengine/linux-wallpaperengine"
-provenance = "The active local build has no recorded Git revision. Follow the upstream build instructions and record the revision you use."
+provenance = "Pinned upstream source commit; the active local build has no recorded Git revision and cannot be matched to this build."
 
 [flower_editor]
 source = "https://github.com/diegodev-22/flower"
@@ -52,3 +54,4 @@ observed_checkout = "7181911"
 [services]
 session_start = ".config/autostart/flowerarch-session-apps.desktop"
 workshop = ".config/systemd/user/flowerarch-workshop-wallpaper.service"
+session_setup = "scripts/setup-session.sh"
