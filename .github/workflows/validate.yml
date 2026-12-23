@@ -100,6 +100,9 @@ jobs:
           test -L "$wants"
           test "$(readlink "$wants")" = ../flowerarch-workshop-wallpaper.service
           "$setup" --home "$home" --apply --workshop
+          ln -sfn "$home/.config/systemd/user/flowerarch-workshop-wallpaper.service" "$wants"
+          HOME="$home" "$setup" --home "$home" --apply --workshop
+          test "$(readlink "$wants")" = "$home/.config/systemd/user/flowerarch-workshop-wallpaper.service"
       - name: Test package apply with harmless command stubs
         shell: bash
         run: |

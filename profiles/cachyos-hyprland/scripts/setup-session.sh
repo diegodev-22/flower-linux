@@ -47,30 +47,34 @@ try:
     if "pgrep -u" not in startup_text or "FLOWERARCH_STARTUP_MINIMIZED=1" not in startup_text:
         raise ValueError(f"session autostart is missing its duplicate-process guard: {hypr_startup}")
 
-    unit_rel = Path(".config/systemd/user/flowerarch-workshop-wallpaper.service")
-    unit = safe_path(home, unit_rel)
-    if not unit.is_file():
-        raise ValueError(f"install the dotfiles first; missing {unit}")
-
     print(f"KEEP   {autostart} (UWSM discovers it at the next Hyprland login)")
     print("GUARD  Discord and Spotify launch only when their process is not already running")
     if args.workshop:
-        renderer = safe_path(home, Path(".local/opt/linux-wallpaperengine/linux-wallpaperengine"))
+        unit = safe_path(home, Path(".config/systemd/user/flowerarch-workshop-wallpaper.service"))
+        if not unit.is_file():
+            raise ValueError(f"install the dotfiles first; missing {unit}")
+        custom_renderer = os.environ.get("FLOWER_WORKSHOP_RENDERER") if args.home is None else None
+        if custom_renderer:
+            renderer = Path(custom_renderer).expanduser()
+        else:
+            renderer = safe_path(home, Path(".local/opt/linux-wallpaperengine/linux-wallpaperengine"))
         if not renderer.is_file() or not os.access(renderer, os.X_OK):
             raise ValueError(f"build the optional renderer first; missing executable {renderer}")
         wants_rel = Path(".config/systemd/user/graphical-session.target.wants/"
                          "flowerarch-workshop-wallpaper.service")
         wants = safe_path(home, wants_rel, allow_leaf_symlink=True)
         expected_target = "../flowerarch-workshop-wallpaper.service"
+        link_target = expected_target
         if wants.is_symlink():
-            if os.readlink(wants) != expected_target:
+            link_target = os.readlink(wants)
+            if link_target not in (expected_target, str(unit)):
                 raise ValueError(f"refusing unexpected service link: {wants}")
             link_action = "KEEP "
         elif wants.exists():
             raise ValueError(f"refusing to replace an existing service entry: {wants}")
         else:
             link_action = "ENABLE"
-        print(f"{link_action} {wants} -> {expected_target} (no service will be started)")
+        print(f"{link_action} {wants} -> {link_target} (no service will be started)")
     else:
         wants = None
         print("SKIP   Optional Workshop service; pass --workshop after installing its renderer")
@@ -87,7 +91,7 @@ try:
             print(f"Enabled {wants}.")
         else:
             print(f"Already enabled: {wants}")
-        if home == Path.home().resolve():
+        if args.home is None:
             subprocess.run(["systemctl", "--user", "daemon-reload"], check=True)
             print("Reloaded user unit definitions only; no service or desktop application was started.")
         else:
