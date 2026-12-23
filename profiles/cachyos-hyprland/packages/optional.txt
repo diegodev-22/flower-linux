@@ -1,0 +1,24 @@
+# Official (Arch extra or CachyOS): media and chat; enables the matching login launches.
+discord
+spotify-launcher
+
+# Official: alternative terminal, Wayland Bluetooth and desktop integrations.
+kitty
+bluez
+power-profiles-daemon
+
+# Official: GTK Workshop manager, thumbnail conversion and local texture decoding.
+gtk4
+python-gobject
+gdk-pixbuf2
+ffmpeg
+lz4
+
+# Official (Arch multilib): Steam client, with GPU driver packages chosen separately.
+steam
+
+# Manual upstream builds/downloads, not pacman package names:
+# linux-wallpaperengine: https://github.com/Almamu/linux-wallpaperengine
+# Flower editor: https://github.com/diegodev-22/flower
+# Noctalia 5.8.0 + local system ink patch: https://github.com/noctalia-dev/noctalia
+# Epic Games Launcher preview: vendor-supplied AppImage only, see gaming-and-compatibility.md.

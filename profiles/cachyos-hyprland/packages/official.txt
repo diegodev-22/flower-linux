@@ -1,0 +1,31 @@
+# Required desktop packages from the enabled CachyOS and Arch repositories.
+# One package name per line; versions in manifest.toml are observations, not pins.
+alacritty
+adw-gtk-theme
+btop
+capitaine-cursors
+dbus
+dolphin
+gnome-calculator
+gnome-text-editor
+hyprland
+hyprpicker
+nano
+networkmanager
+noctalia
+noto-fonts
+pipewire
+pipewire-audio
+pipewire-pulse
+procps-ng
+python
+qt6ct
+swash
+upower
+uwsm
+wireplumber
+wl-clipboard
+xdg-desktop-portal-gtk
+xdg-desktop-portal-hyprland
+xorg-xhost
+xorg-xwayland

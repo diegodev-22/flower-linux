@@ -1,0 +1,3 @@
+# Review the PKGBUILD and install individually; nothing here is installed automatically.
+# Provides /usr/bin/google-chrome-stable for Super+B, as on the reference system.
+google-chrome

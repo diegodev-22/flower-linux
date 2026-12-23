@@ -1,0 +1,16 @@
+[Unit]
+Description=FLowerArch Steam Workshop wallpaper
+PartOf=graphical-session.target
+After=wayland-session-waitenv.service
+ConditionPathExists=|%S/flowerarch/workshop-wallpaper.json
+ConditionPathExists=|%t/flowerarch-workshop/pending.json
+
+[Service]
+Type=notify
+TimeoutStartSec=35
+TimeoutStopSec=7
+KillMode=mixed
+ExecStart=%h/.local/bin/flower-workshop-wallpaper restore
+
+[Install]
+WantedBy=graphical-session.target

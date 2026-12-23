@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+launcher="$HOME/.local/opt/epic-games-launcher-preview/EpicGamesLauncher-x86_64.AppImage"
+if [ ! -x "$launcher" ]; then
+    printf 'Install the optional Epic Games Launcher preview at %s\n' "$launcher" >&2
+    exit 1
+fi
+
+# Scope the existing Fortnite rendering workaround to this launcher.
+export VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains
+exec "$launcher" "$@"

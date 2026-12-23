@@ -1,0 +1,65 @@
+name: Validate desktop profile
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install static validators
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            lua5.4 desktop-file-utils shellcheck python3-tinycss2
+          tools="$(mktemp -d "$RUNNER_TEMP/flower-tools.XXXXXXXX")"
+          curl --fail --silent --show-error --location \
+            https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip \
+            -o "$tools/luau.zip"
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $tools/luau.zip" | sha256sum --check
+          unzip -q "$tools/luau.zip" luau-compile -d "$tools"
+          curl --fail --silent --show-error --location \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            -o "$tools/gitleaks.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tools/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$tools/gitleaks.tar.gz" -C "$tools" gitleaks
+          echo "$tools" >> "$GITHUB_PATH"
+      - name: Validate profile and shell scripts
+        run: |
+          profile=profiles/cachyos-hyprland
+          "$profile/scripts/validate.sh"
+          shellcheck "$profile/scripts/"*.sh "$profile/dotfiles/.local/bin/flowerarch-epic-games-launcher"
+      - name: Check the Noctalia patch against its upstream tag
+        shell: bash
+        run: |
+          upstream="$(mktemp -d "$RUNNER_TEMP/noctalia.XXXXXXXX")"
+          curl -fsSL https://codeload.github.com/noctalia-dev/noctalia/tar.gz/refs/tags/v5.8.0 |
+            tar -xz --strip-components=1 -C "$upstream"
+          git -C "$upstream" apply --check \
+            "$GITHUB_WORKSPACE/profiles/cachyos-hyprland/scripts/noctalia-5.8.0-system-ink.patch"
+      - name: Check installer in a disposable home
+        run: |
+          install=profiles/cachyos-hyprland/scripts/install.sh
+          home="$(mktemp -d "$RUNNER_TEMP/flower-home.XXXXXXXX")"
+          mkdir -p "$home/.config/noctalia"
+          printf 'original\n' > "$home/.config/noctalia/config.toml"
+          "$install" --home "$home" --dry-run
+          test "$(cat "$home/.config/noctalia/config.toml")" = original
+          test ! -e "$home/.local"
+          "$install" --home "$home" --apply
+          backup="$(find "$home/.local/state/flower-linux/backups" -mindepth 1 -maxdepth 1 -type d)"
+          test "$(cat "$backup/files/.config/noctalia/config.toml")" = original
+          test -x "$home/.local/bin/flower-workshop-wallpaper"
+          test "$("$install" --home "$home" --apply)" = 'Already up to date.'
+      - name: Scan Git history for secrets
+        run: gitleaks git --redact --no-banner

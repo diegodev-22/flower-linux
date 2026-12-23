@@ -1,0 +1,22 @@
+id = "flowerarch/spotify"
+name = "FLowerArch Spotify"
+version = "1.2.0"
+plugin_api = 52
+author = "flowerarch"
+icon = "brand-spotify"
+description = "Spotify MPRIS controls with a waveform from Spotify's PipeWire stream."
+
+[[widget]]
+id = "controls"
+entry = "controls.luau"
+
+[[panel]]
+id = "playback"
+entry = "playback.luau"
+width = 280
+height = 162
+placement = "floating"
+open_near_click = true
+layer = "top"
+keyboard_focus = "none"
+dismiss_on_outside_click = false
