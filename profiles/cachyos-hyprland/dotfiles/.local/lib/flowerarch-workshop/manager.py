@@ -83,27 +83,30 @@ def scroll(widget):
 
 
 class ArtworkImage(Gtk.Widget):
-    """Center the whole texture; never draw it larger than its pixel dimensions."""
+    """Fill library cards; use a separate, uncropped source in the preview."""
 
     texture = None
 
+    def __init__(self, *, cover):
+        super().__init__(overflow=Gtk.Overflow.HIDDEN)
+        self.cover = cover
+
     def do_snapshot(self, snapshot):
-        if self.texture is None:
+        width, height = self.get_width(), self.get_height()
+        if self.texture is None or width <= 0 or height <= 0:
             return
-        width = self.texture.get_width()
-        height = self.texture.get_height()
-        scale = min(self.get_width() / width, self.get_height() / height, 1 / self.get_scale_factor())
-        width, height = width * scale, height * scale
-        bounds = Graphene.Rect().init((self.get_width() - width) / 2, (self.get_height() - height) / 2,
-                                     width, height)
+        bounds = Graphene.Rect().init(*artwork.image_bounds(
+            self.texture.get_width(), self.texture.get_height(), width, height,
+            self.get_scale_factor(), cover=self.cover,
+        ))
         snapshot.append_scaled_texture(self.texture, Gsk.ScalingFilter.TRILINEAR, bounds)
 
 
-def art_frame(width, height):
+def art_frame(width, height, *, cover=False):
     frame = Gtk.Overlay(overflow=Gtk.Overflow.HIDDEN)
     frame.set_size_request(width, height)
     frame.add_css_class("preview")
-    frame.image = margins(ArtworkImage(), 3)
+    frame.image = margins(ArtworkImage(cover=cover), 3)
     frame.set_child(frame.image)
     frame.placeholder = Gtk.Image.new_from_icon_name("preferences-desktop-wallpaper-symbolic")
     frame.placeholder.set_pixel_size(min(height, 70) // 2)
@@ -454,7 +457,7 @@ class Manager(Gtk.ApplicationWindow):
         row = Gtk.ListBoxRow()
         row.item_id = project.id if project else ""
         contents = box(gap=9)
-        row.thumbnail = art_frame(72, 46)
+        row.thumbnail = art_frame(72, 46, cover=True)
         row.thumbnail_loading = False
         row.thumbnail_checked = None
         contents.append(row.thumbnail)
@@ -605,11 +608,13 @@ class Manager(Gtk.ApplicationWindow):
             return
         self.preview_hint.set_label("Loading local image…")
 
-        def ready(art, _error):
+        def ready(art, error):
             if self.cover_request is not request:
                 return
             set_art(self.hero, art)
             source = art_description(art) if art else "No local image is available."
+            if error:
+                source = f"Could not load the local image: {error}"
             if project.supported:
                 hint = "Windowed preview uses the draft without changing the desktop."
             else:

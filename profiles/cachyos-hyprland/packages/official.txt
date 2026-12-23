@@ -8,6 +8,8 @@ dbus
 dolphin
 gnome-calculator
 gnome-text-editor
+hunspell-en_us
+hunspell-es_pe
 hyprland
 hyprpicker
 nano

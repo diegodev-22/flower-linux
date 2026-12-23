@@ -62,7 +62,7 @@ This creates only the user systemd wants link and reloads unit definitions; it d
 
 ## Per-laptop settings
 
-1. Select the Hyprland UWSM session at login. Verify `localectl status`; set the system locale manually if you want the reference `en_US.UTF-8`.
+1. Select the Hyprland UWSM session at login. Verify `localectl status`; use `en_US.UTF-8` for the reference English UI. The official package list includes the reference `en_US` and `es_PE` Hunspell dictionaries. Select English and Spanish in each application's spell-check settings where supported; the UI locale and US/Right Alt Compose keyboard setting do not need to change. Browser dictionaries and preferences remain account- or application-local.
 2. Leave the default monitor selector empty for the preferred mode and automatic scale. For a dedicated laptop panel or specific refresh rate, use `hyprctl monitors` and create the ignored, host-local `~/.config/hypr/host.lua`, for example:
 
    ```lua

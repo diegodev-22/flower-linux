@@ -6,7 +6,7 @@ source_url=https://github.com/noctalia-dev/noctalia.git
 source_ref=v5.8.0
 source_commit=102ad37c506cfa11607b041bb1f32e9c1cac1b36
 mode=dry-run
-work=${XDG_CACHE_HOME:-"$HOME/.cache"}/flower-linux/noctalia-v5.8.0
+work=${XDG_CACHE_HOME:-"$HOME/.cache"}/flower-linux/noctalia-v5.8.0-parity
 
 usage() {
     cat <<'EOF'

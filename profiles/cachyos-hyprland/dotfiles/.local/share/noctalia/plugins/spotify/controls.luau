@@ -106,8 +106,7 @@ local function updateAppOpen()
     local now = noctalia.nowMs()
     if appProbePending or now < nextAppProbe then return end
     nextAppProbe = now + 1000
-    appProbePending = true
-    noctalia.runAsync({ "pgrep", "-x", "spotify" }, function(result)
+    appProbePending = noctalia.runAsync([[pgrep -u "$(id -u)" -ix spotify]], function(result)
         appProbePending = false
         local nextOpen
         if result.exitCode == 0 then
@@ -165,12 +164,6 @@ function update()
     nextPoll = now + 620
     requestPending = spotify.read(function(nextPlayback)
         requestPending = false
-        if not nextPlayback.available or (nextPlayback.title == "" and playback.title ~= "") then
-            nextPlayback.title = playback.title
-            nextPlayback.artist = playback.artist
-            nextPlayback.artUrl = playback.artUrl
-            if not nextPlayback.available then nextPlayback.duration = playback.duration end
-        end
         local titleChanged = playback.playing ~= nextPlayback.playing or playback.title ~= nextPlayback.title
         local changed = titleChanged or playback.canPlay ~= nextPlayback.canPlay
             or playback.canPause ~= nextPlayback.canPause or playback.canNext ~= nextPlayback.canNext

@@ -1,11 +1,14 @@
 local flowerarch = {}
 local games = require("config.flowerarch_games")
+local autostart = require("config.autostart")
 local grid = "lua:flower_grid"
 local tile_limit = 4
 
 hl.layout.register("flower_grid", {
     recalculate = function(ctx)
-        local count = #ctx.targets
+        -- Overflow moves run after layout callbacks. Keep the first four
+        -- cells stable while the newly mapped targets are waiting to move.
+        local count = math.min(#ctx.targets, tile_limit)
         if count == 0 then
             return
         elseif count == 1 then
@@ -20,9 +23,8 @@ hl.layout.register("flower_grid", {
             ctx.targets[2]:place(ctx:split(right, "top", 0.5))
             ctx.targets[3]:place(ctx:split(right, "bottom", 0.5))
         else
-            local rows = math.ceil(count / 2)
-            for index, target in ipairs(ctx.targets) do
-                target:place(ctx:grid_cell(index, 2, rows))
+            for index = 1, count do
+                ctx.targets[index]:place(ctx:grid_cell(index, 2, 2))
             end
         end
     end,
@@ -50,9 +52,9 @@ flowerarch.is_game = games.is_game
 local function tile_count(workspace)
     local count = 0
     for _, window in ipairs(workspace:get_windows()) do
-        if tiled(window) and not window.group and not window.pinned
+        if tiled(window) and not window.pinned
                 and (window.fullscreen or 0) == 0 and (window.fullscreen_client or 0) == 0
-                and not flowerarch.is_game(window) then
+                and not flowerarch.is_game(window) and not autostart.is_pending_window(window) then
             count = count + 1
         end
     end
@@ -66,6 +68,7 @@ local function ordinary(window)
         and not workspace.has_fullscreen and tiled(window) and not window.group
         and not window.pinned and (window.fullscreen or 0) == 0
         and (window.fullscreen_client or 0) == 0 and not flowerarch.is_game(window)
+        and not autostart.is_pending_window(window)
 end
 
 local function next_workspace(workspace)
@@ -92,13 +95,19 @@ end
 -- Wait until the compositor has applied the initial rules and focus, and
 -- recheck each candidate so bursts of windows don't take the same last slot.
 local overflow = {}
+local queued = {}
 local overflow_timer
 local function place_overflow()
     overflow_timer = nil
-    local pending = overflow
-    overflow = {}
-    for _, window in ipairs(pending) do
-        if ordinary(window) and tile_count(window.workspace) > tile_limit then
+    local pending, wanted = overflow, queued
+    overflow, queued = {}, {}
+    local live = {}
+    for _, window in ipairs(hl.get_windows()) do
+        if wanted[window.stable_id] then live[window.stable_id] = window end
+    end
+    for _, id in ipairs(pending) do
+        local window = live[id]
+        if window and ordinary(window) and tile_count(window.workspace) > tile_limit then
             if move_to_available_workspace(window, true) then
                 hl.dispatch(hl.dsp.focus({ window = window }))
             end
@@ -107,8 +116,9 @@ local function place_overflow()
 end
 
 local function queue_overflow(window)
-    if ordinary(window) and tile_count(window.workspace) > tile_limit then
-        overflow[#overflow + 1] = window
+    if ordinary(window) and not queued[window.stable_id] and tile_count(window.workspace) > tile_limit then
+        queued[window.stable_id] = true
+        overflow[#overflow + 1] = window.stable_id
         if not overflow_timer then
             overflow_timer = hl.timer(place_overflow, { timeout = 120, type = "oneshot" })
         end

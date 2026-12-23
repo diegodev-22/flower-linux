@@ -100,6 +100,9 @@ jobs:
           test -L "$wants"
           test "$(readlink "$wants")" = ../flowerarch-workshop-wallpaper.service
           "$setup" --home "$home" --apply --workshop
+          ln -sfn "$home/.config/systemd/user/flowerarch-workshop-wallpaper.service" "$wants"
+          HOME="$home" "$setup" --home "$home" --apply --workshop
+          test "$(readlink "$wants")" = "$home/.config/systemd/user/flowerarch-workshop-wallpaper.service"
       - name: Test package apply with harmless command stubs
         shell: bash
         run: |
@@ -110,8 +113,11 @@ jobs:
           cat > "$tools/pacman" <<'EOF'
           #!/usr/bin/env bash
           if [[ "${1-}" == -Qu ]]; then
-            [[ "${PACMAN_PENDING-}" != yes ]] || printf 'example 1 -> 2\n'
-            exit 0
+            case "${PACMAN_PENDING-}" in
+              yes) printf 'example 1 -> 2\n'; exit 0 ;;
+              error) printf 'error: could not read database\n' >&2; exit 1 ;;
+              *) exit 1 ;;
+            esac
           fi
           printf 'pacman %s\n' "$*" >> "$FLOWER_PACKAGE_TEST_LOG"
           EOF
@@ -136,6 +142,10 @@ jobs:
           : > "$log"
           if PACMAN_PENDING=yes "$packages" --apply --sets official; then
             echo 'Package workflow did not reject pending system updates.' >&2
+            exit 1
+          fi
+          if PACMAN_PENDING=error "$packages" --apply --sets official; then
+            echo 'Package workflow did not reject a database query error.' >&2
             exit 1
           fi
           test ! -s "$log"

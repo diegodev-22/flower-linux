@@ -52,13 +52,13 @@ read_list() {
     local -n output=$destination
     while IFS= read -r line || [[ -n "$line" ]]; do
         line=${line%%#*}
-        line=${line//[[:space:]]/}
-        [[ -n "$line" ]] || continue
-        [[ "$line" =~ ^[[:alnum:]@._+-]+$ ]] || {
+        [[ "$line" =~ ^[[:space:]]*$ ]] && continue
+        if [[ "$line" =~ ^[[:space:]]*([A-Za-z0-9@_+][A-Za-z0-9@._+-]*)[[:space:]]*$ ]]; then
+            output+=("${BASH_REMATCH[1]}")
+        else
             printf 'Invalid package name in %s: %s\n' "$file" "$line" >&2
             exit 1
-        }
-        output+=("$line")
+        fi
     done <"$file"
 }
 
@@ -94,8 +94,11 @@ done
 
 if ((${#pacman_packages[@]})) || [[ " ${selected[*]} " == *" aur "* ]]; then
     command -v pacman >/dev/null || { printf 'pacman is required for package installation.\n' >&2; exit 1; }
-    if ! updates=$(pacman -Qu); then
-        printf 'Could not check the existing pacman sync database; refusing to install.\n' >&2
+    query_status=0
+    updates=$(pacman -Qu 2>&1) || query_status=$?
+    # pacman returns 1 without output when no installed package is upgradable.
+    if ((query_status != 0)) && { ((query_status != 1)) || [[ -n "$updates" ]]; }; then
+        printf 'Could not check the existing pacman sync database; refusing to install.\n%s\n' "$updates" >&2
         exit 1
     fi
     if [[ -n "$updates" ]]; then

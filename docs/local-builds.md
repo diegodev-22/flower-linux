@@ -4,7 +4,7 @@ Both workflows pin upstream source, keep source and build output outside the rep
 
 ## Noctalia v5.8.0 with system-group ink alignment
 
-The profile pins tag `v5.8.0` to commit `102ad37c506cfa11607b041bb1f32e9c1cac1b36` and applies `scripts/noctalia-5.8.0-system-ink.patch`. The build script verifies the checked-out commit, all submodule gitlinks, that the patch applies (or is already applied), and that no other source changes are present. It builds the release `noctalia` target with tests disabled and validates the profile TOML using that executable.
+The profile pins tag `v5.8.0` to commit `102ad37c506cfa11607b041bb1f32e9c1cac1b36` and applies `scripts/noctalia-5.8.0-system-ink.patch`. The patch covers system capsule alignment and makes declarative slider refreshes silent so Spotify can distinguish them from seeks. The build script verifies the checked-out commit, submodule gitlinks, and patch applicability, then builds the release `noctalia` target with tests disabled and validates the profile TOML using that executable. The default cache directory is `noctalia-v5.8.0-parity` under the Flower cache so it can coexist with a checkout containing just the earlier alignment patch.
 
 On CachyOS/Arch, install the build dependencies from a coherently updated system. The list follows the upstream v5.8.0 `BUILDING.md` Arch section:
 
@@ -32,7 +32,7 @@ If replacing a previous local binary, the installer preserves it under `~/.local
 
 The original active renderer had no recorded Git revision. This profile therefore does **not** claim to reproduce that binary. It selects the real upstream `linux-wallpaperengine` commit `a0ddce586e9ff12e9d31ca6b103f6036cc1b68fe`, checked against the upstream repository. The build verifies that exact checkout and every build-input recursive submodule gitlink. Upstream's nested QuickJS `test262` test-data submodule is intentionally left uninitialized because this release build disables tests. The commit pins the CEF version in upstream CMake; CMake downloads the corresponding runtime and checks the upstream-provided archive checksum.
 
-Build dependencies for this upstream commit include CMake, a C++20 compiler, make, pkg-config, OpenGL/GLVND, GLEW, GLUT/freeglut, SDL2, LZ4, zlib, FFmpeg, X11/XRandR/Xinerama/XCursor/Xi/Xxf86vm development files, GLM, GLFW, MPV, PulseAudio, FFTW, FreeType, and DBus. Wayland, `wayland-protocols`, `wayland-scanner`, and Wayland EGL development files enable the Wayland/layer-shell integration used by this profile. Install distro package equivalents on a coherently updated CachyOS host.
+Build dependencies for this upstream commit include CMake, a C++20 compiler, make, pkg-config, OpenGL/GLVND, GLEW, GLUT/freeglut, SDL2, LZ4, zlib, FFmpeg, X11/XRandR/Xinerama/XCursor/Xi/Xxf86vm development files, GLM, GLFW, MPV, PulseAudio, FFTW, FreeType, and DBus. The build plan for Flower requires Wayland, `wayland-protocols`, `wayland-scanner`, and EGL/Wayland EGL development files; the script refuses an X11-only build. Install distro package equivalents on a coherently updated CachyOS host. Keep the linked graphics, codec, audio and Wayland libraries installed at runtime, plus the CEF resources from the install directory and licensed Wallpaper Engine assets. See [compatibility and test coverage](wallpapers.md#artwork-and-compatibility).
 
 ```sh
 profiles/cachyos-hyprland/scripts/build-workshop-renderer.sh --dry-run
