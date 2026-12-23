@@ -526,7 +526,6 @@ local function check_empty(key)
             focus_workspace(target or 1)
             return
         end
-        if #workspace:get_windows() > 0 then return end
         if hl.get_active_special_workspace() then
             deferred_cleanup = check
             return
@@ -590,7 +589,7 @@ local function compact_workspaces()
         if old ~= id then
             local placeholder = hl.get_workspace(id)
             if placeholder then
-                if placeholder.visible or not placeholder.is_empty or #placeholder:get_windows() > 0
+                if placeholder.visible or not placeholder.is_empty or has_mapped_windows(placeholder)
                         or areas[tostring(id)] then return end
                 -- Native IDs cannot collide, even with an empty persistent
                 -- workspace. Only that empty object is moved out of the way.

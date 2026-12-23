@@ -224,8 +224,15 @@ local function confirm_empty_slots()
         for slot in pairs(checking) do
             local workspace = hl.get_workspace(slot.id)
             -- Allow transient unmaps, and keep the slot while any window
-            -- remains there, including dialogs not recognized as game members.
-            if not workspace or #workspace:get_windows() == 0 then
+            -- remains mapped there, including unrecognized game dialogs.
+            local has_window = false
+            for _, window in ipairs(workspace and workspace:get_windows() or {}) do
+                if window.mapped then
+                    has_window = true
+                    break
+                end
+            end
+            if not has_window then
                 checking[slot] = nil
                 retiring[slot.id] = workspace
                 release_slot(slot)
