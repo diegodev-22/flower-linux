@@ -56,7 +56,7 @@ for name in ("official", "optional", "aur"):
         package = line.partition("#")[0].strip()
         if not package:
             continue
-        if not re.fullmatch(r"[A-Za-z0-9@._+-]+", package):
+        if not re.fullmatch(r"[A-Za-z0-9@_+][A-Za-z0-9@._+-]*", package):
             sys.exit(f"{relative}:{line_number}: invalid package name: {package}")
         if package in packages:
             sys.exit(f"{relative}:{line_number}: duplicate package: {package}")
