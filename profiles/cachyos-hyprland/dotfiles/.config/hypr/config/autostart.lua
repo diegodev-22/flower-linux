@@ -8,7 +8,8 @@ local launch_marker = "FLOWERARCH_STARTUP_MINIMIZED=1"
 local startup_apps = {
     discord = { process = "discord", binary = "/usr/bin/discord", command = "/usr/bin/discord --url --" },
     spotify = {
-        process = "spotify|spotify-launcher",
+        -- pgrep without -f reads the kernel's 15-character command name.
+        process = "spotify|spotify-launche",
         binary = "/usr/bin/spotify-launcher",
         command = "/usr/bin/spotify-launcher",
     },
@@ -26,19 +27,23 @@ function autostart.start_minimized_apps()
     end
 end
 
-local function park_startup_window(window)
-    if not window or not window.mapped or not window.workspace then return end
+function autostart.is_pending_window(window)
+    if not window or not window.mapped then return false end
     local app = window.class:lower()
-    if not pending[app] then return end
+    if not pending[app] or not window.pid or window.pid <= 0 then return false end
+    local file = io.open("/proc/" .. window.pid .. "/environ", "rb")
+    if not file then return false end
+    local env = file:read("*a") or ""
+    file:close()
+    return ("\0" .. env):find("\0" .. launch_marker .. "\0", 1, true) ~= nil
+end
+
+local function park_startup_window(window)
+    if not autostart.is_pending_window(window) or not window.workspace then return end
+    local app = window.class:lower()
     -- Discord's updater splash is a separate window from the one to restore.
     if app == "discord" and (window.title == "" or window.title == "Discord Updater"
             or window.initial_title == "Discord Updater") then return end
-    if not window.pid or window.pid <= 0 then return end
-    local file = io.open("/proc/" .. window.pid .. "/environ", "rb")
-    if not file then return end
-    local env = file:read("*a") or ""
-    file:close()
-    if not ("\0" .. env):find("\0" .. launch_marker .. "\0", 1, true) then return end
 
     -- Enforce the origin even if the launcher forked or mapped after its exec rule.
     if window.workspace.id ~= 1 then

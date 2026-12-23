@@ -1,5 +1,6 @@
 local flowerarch = {}
 local games = require("config.flowerarch_games")
+local autostart = require("config.autostart")
 local grid = "lua:flower_grid"
 local tile_limit = 4
 
@@ -53,7 +54,7 @@ local function tile_count(workspace)
     for _, window in ipairs(workspace:get_windows()) do
         if tiled(window) and not window.pinned
                 and (window.fullscreen or 0) == 0 and (window.fullscreen_client or 0) == 0
-                and not flowerarch.is_game(window) then
+                and not flowerarch.is_game(window) and not autostart.is_pending_window(window) then
             count = count + 1
         end
     end
@@ -67,6 +68,7 @@ local function ordinary(window)
         and not workspace.has_fullscreen and tiled(window) and not window.group
         and not window.pinned and (window.fullscreen or 0) == 0
         and (window.fullscreen_client or 0) == 0 and not flowerarch.is_game(window)
+        and not autostart.is_pending_window(window)
 end
 
 local function next_workspace(workspace)
