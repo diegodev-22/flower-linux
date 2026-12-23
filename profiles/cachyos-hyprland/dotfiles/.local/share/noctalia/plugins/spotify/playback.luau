@@ -32,9 +32,9 @@ local function render()
     local canSeek = playback.canSeek and playback.trackId and duration > 0 and elapsed ~= nil
     local title = playback.title
     local subtitle = playback.artist
-    if not title or title == "" then title = "Sin pista" end
+    if not title or title == "" then title = "No track" end
     if not subtitle or subtitle == "" then
-        subtitle = playback.available and "" or "Reproductor no disponible"
+        subtitle = playback.available and "" or "Player unavailable"
     end
     local cover = coverPath and ui.image({ path = coverPath, width = 42, height = 42, fit = "cover", radius = 6 })
         or ui.row({ width = 42, height = 42, align = "center", justify = "center",
@@ -98,16 +98,18 @@ end
 
 function previewSeek(value)
     local requested = tonumber(value)
-    -- Noctalia 5.8 also calls onChange when reconciliation sets the
-    -- slider programmatically. That echo must not start a drag.
-    if not preview and requested and sliderValue and math.abs(requested - sliderValue) < 0.00001 then return end
-    if requested and playback.canSeek and playback.trackId then
+    if not open or not requested then return end
+    -- Stock Noctalia 5.8 also echoes reconciled values; the local build
+    -- leaves the callback disconnected during programmatic updates.
+    if not preview and sliderValue and math.abs(requested - sliderValue) < 0.00001 then return end
+    if playback.canSeek and playback.trackId then
         preview = requested
         render()
     end
 end
 
 function commitSeek()
+    if not open then return end
     if preview and playback.canSeek and playback.trackId then
         local request = { position = math.clamp(preview, 0, playback.duration), time = noctalia.nowMs() }
         pendingSeek = request
@@ -166,7 +168,7 @@ end
 
 function onOpen()
     open = true
-    clockPosition = nil
+    clockPosition, sliderValue = nil, nil
     sync(noctalia.state.get("playback") or {})
     subscription = noctalia.compositor.subscribe(nil, function(event)
         if event == "workspacev2" or event == "activespecialv2" or event == "focusedmonv2" or event == "reset" then

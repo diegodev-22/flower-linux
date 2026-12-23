@@ -360,3 +360,28 @@
        const float scale = widget->contentScale();
        Box* bgPtr = nullptr;
        auto capsuleBg = ui::box({
+--- a/src/scripting/ui/ui_tree_reconciler.cpp
++++ b/src/scripting/ui/ui_tree_reconciler.cpp
+@@ -2317,5 +2317,9 @@
+     if (desired.type == "slider") {
+       auto* slider = static_cast<Slider*>(node);
++      // Reconciliation can snap the value while changing the range, step
++      // or position. Only input delivered after this update is a user edit.
++      slider->setOnValueChanged({});
++
+       const double* minV = numProp(desired, "min");
+       const double* maxV = numProp(desired, "max");
+       if (minV != nullptr || maxV != nullptr) {
+@@ -2333,10 +2337,8 @@
+       if (const bool* enabled = boolProp(desired, "enabled")) {
+         slider->setEnabled(*enabled);
+       }
+-      if (const std::string* onChange = strProp(desired, "onChange");
+-          onChange != nullptr && *onChange != slot.callbackName) {
+-        slot.callbackName = *onChange;
+-        slider->setOnValueChanged([this, name = slot.callbackName](double value) {
++      if (const std::string* onChange = strProp(desired, "onChange"); onChange != nullptr) {
++        slider->setOnValueChanged([this, name = *onChange](double value) {
+           if (m_sink) {
+             m_sink(ControlCallback{name, std::format("{}", value), "", true});
+           }
