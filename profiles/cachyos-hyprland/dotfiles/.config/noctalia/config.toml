@@ -1,0 +1,191 @@
+[accessibility]
+ui_scale = 1.20
+
+[bar.default]
+position = "top"
+layer = "top"
+reserve_space = true
+auto_hide = false
+show_on_workspace_switch = false
+thickness = 40
+scale = 1.0
+font_scale = 1.0
+font_family = "Noto Sans"
+font_weight = 500
+background_opacity = 0.0
+compositor_blur = false
+shadow = false
+concave_edge_corners = false
+radius = 0
+padding = 10
+widget_spacing = 6
+margin_ends = 0
+capsule_fill = "surface_container"
+capsule_thickness = 0.80
+capsule_radius = 6.0
+capsule_padding = 9.0
+capsule_opacity = 0.96
+start = [ "group:launchers", "flower_windows", "workspaces" ]
+center = [ "spotify", "weather" ]
+end = [ "group:system" ]
+
+    [[bar.default.capsule_group]]
+    id = "launchers"
+    members = [ "launcher", "settings" ]
+    fill = "surface_container"
+    opacity = 0.96
+    padding = 9.0
+    radius = 6.0
+    widget_spacing = 7
+
+    [[bar.default.capsule_group]]
+    id = "system"
+    center_ink = true
+    members = [ "tray", "keyboard_layout", "network", "volume", "battery", "clock", "session" ]
+    fill = "surface_container"
+    opacity = 1.0
+    padding = 10.0
+    radius = 6.0
+    widget_spacing = 7
+
+[location]
+# Native Noctalia weather uses an approximate location from the public IP.
+auto_locate = true
+
+[plugins]
+enabled = [ "flowerarch/spotify", "flowerarch/windows" ]
+
+[shell]
+app_icon_source = "desktop"
+popup_shadows = true
+clipboard_image_action_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+launch_apps_as_systemd_services = true
+polkit_agent = true
+settings_show_advanced = true
+
+    [shell.greeter_sync]
+    auto_sync = false
+
+    [shell.panel]
+    open_near_click_control_center = true
+    transparency_mode = "solid"
+    borders = true
+    border_color = "outline_variant"
+    border_width = 1.0
+    shadow = true
+    floating_layer = "overlay"
+    floating_offset = 8
+    launcher_placement = "floating"
+    launcher_position = "auto"
+    open_near_click_launcher = true
+    clipboard_placement = "floating"
+    clipboard_position = "auto"
+    open_near_click_clipboard = true
+    control_center_placement = "floating"
+    control_center_position = "auto"
+    wallpaper_placement = "floating"
+    wallpaper_position = "auto"
+    open_near_click_wallpaper = true
+    session_placement = "floating"
+    session_position = "auto"
+    open_near_click_session = true
+
+    [shell.screenshot]
+    copy_to_clipboard = false
+    pipe_command = "swash --stdin --name \"swash-$(date +'%Y-%m-%d_%H:%M:%S').png\""
+    pipe_to_command = true
+    save_to_file = false
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "1"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "2"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "3"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "4"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 3.0
+    enabled = true
+    shortcut = "5"
+    variant = "destructive"
+
+[system.monitor]
+gpu_poll_seconds = 2
+
+[theme]
+mode = "dark"
+source = "custom"
+custom_palette = "FLowerArch"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "alacritty" ]
+
+[widget.clock]
+format = "{:%H:%M  %a, %d %b}"
+
+    [widget.clock.actions]
+    right = "panel-toggle control-center notifications"
+
+[widget.launcher]
+icon_color = "primary"
+
+[widget.network]
+show_label = false
+
+[widget.spotify]
+type = "flowerarch/spotify:controls"
+anchor = true
+capsule = true
+
+[widget.flower_windows]
+type = "flowerarch/windows:tasks"
+capsule = true
+capsule_padding = 7.0
+
+[widget.tray]
+drawer = true
+# A floating drawer has its own background instead of inheriting the transparent bar.
+detached_panel = true
+drawer_background_opacity = 1.0
+colorize_icons = false
+
+[widget.keyboard_layout]
+hide_when_single_layout = true
+show_glyph = false
+
+[widget.volume]
+show_label = true
+
+[widget.weather]
+capsule = true
+show_condition = false
+
+[shell.window_switcher]
+mru = true
+
+[widget.workspaces]
+type = "flowerarch/windows:workspaces"
+capsule = true
+capsule_padding = 7.0

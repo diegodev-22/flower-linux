@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Steam Workshop Wallpapers
+Comment=Browse thumbnails and adjust Steam Workshop wallpapers
+Exec=flower-workshop-wallpaper pick
+TryExec=flower-workshop-wallpaper
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;

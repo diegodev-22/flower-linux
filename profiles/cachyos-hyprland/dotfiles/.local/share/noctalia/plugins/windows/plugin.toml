@@ -1,0 +1,27 @@
+id = "flowerarch/windows"
+name = "FLowerArch Windows"
+version = "1.0.1"
+plugin_api = 63
+author = "flowerarch"
+description = "Window icons with focus and minimize actions on the current Hyprland workspace."
+
+[[widget]]
+id = "tasks"
+entry = "tasks.luau"
+hover_highlight = false
+
+[[widget]]
+id = "workspaces"
+entry = "workspaces.luau"
+hover_highlight = false
+
+[[panel]]
+id = "actions"
+entry = "actions.luau"
+width = 310
+height = 250
+placement = "floating"
+position = "auto"
+open_near_click = true
+keyboard_focus = "none"
+dismiss_on_outside_click = false

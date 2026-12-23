@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=FLowerArch session apps
+Exec=/usr/bin/hyprctl eval "require('config.autostart').start_minimized_apps()"
+OnlyShowIn=Hyprland;

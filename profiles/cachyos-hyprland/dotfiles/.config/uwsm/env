@@ -1,0 +1,12 @@
+export TERMINAL=alacritty
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME="qt6ct"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export XCURSOR_THEME=capitaine-cursors
+export XCURSOR_SIZE=24
+
+# Let desktop entries resolve the profile's per-user launchers.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac

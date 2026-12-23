@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Epic Games Launcher
+Comment=Install and manage games from the Epic Games Store
+Exec=flowerarch-epic-games-launcher %u
+TryExec=flowerarch-epic-games-launcher
+Icon=applications-games
+Terminal=false
+Categories=Game;
+MimeType=x-scheme-handler/com.epicgames.launcher;
+StartupWMClass=EpicGamesLauncher
+Keywords=Epic;Games;Store;
