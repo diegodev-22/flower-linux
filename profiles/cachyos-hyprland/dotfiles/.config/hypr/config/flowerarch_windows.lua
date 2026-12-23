@@ -195,7 +195,9 @@ local function focus_or_restore(window)
 end
 
 local function more_recent(a, b)
-    local first, second = a.focus_history_id or math.huge, b.focus_history_id or math.huge
+    local first, second = a.focus_history_id or -1, b.focus_history_id or -1
+    if first < 0 then first = math.huge end
+    if second < 0 then second = math.huge end
     if first == second then return a.stable_id < b.stable_id end
     return first < second
 end
@@ -204,10 +206,10 @@ end
 -- restoring/focusing changes MRU. Candidates are live compositor windows only.
 function windows.switch(step)
     local active = hl.get_active_window()
-    local area = active and workspace_key(active.workspace)
+    local area = workspace_key(current_area(hl.get_active_monitor()))
     if not area or area == parked then return false end
 
-    local active_id = active.stable_id
+    local active_id = active and logical_workspace(active) == area and active.stable_id or nil
     local live, candidates = {}, {}
     for _, window in ipairs(hl.get_windows()) do
         if usable(window) and not window.hidden and (window.class ~= "" or window.initial_class ~= "")
@@ -435,6 +437,8 @@ end
 
 local function occupied()
     local areas = {}
+    local first = hl.get_workspace(1)
+    if first then areas["1"] = first.monitor end
     for _, window in ipairs(hl.get_windows()) do
         if usable(window) then
             local area = logical_workspace(window)
@@ -485,7 +489,7 @@ local previous = {}
 local pending_cleanup, deferred_cleanup
 local last_desktop = {}
 local workspace_epoch = 0
-local compact_pending, compact_timer, exit_timer = false, nil, nil
+local compact_pending, compact_timer = false, nil
 local function remember_desktop(workspace)
     if workspace and workspace.id and not games.is_workspace(workspace.id)
             and not games.is_retiring(workspace) and workspace.monitor then
@@ -619,30 +623,6 @@ end
 
 games.on_retired(function(workspace) workspace_closed(workspace_key(workspace)) end)
 
-local function check_unmapped()
-    if exit_timer or not next(unmapped) then return end
-    exit_timer = hl.timer(function()
-        exit_timer = nil
-        local still_unmapped = {}
-        for _, window in ipairs(hl.get_windows({ mapped = false })) do
-            still_unmapped[window.stable_id] = true
-        end
-        local closed = {}
-        for id, record in pairs(unmapped) do
-            local current = games.process_start(record.pid)
-            -- After the remap grace period, only a parked window can reserve
-            -- its origin. XWayland can keep unparked toplevels alive after close.
-            if not record.parked or record.explicit or not still_unmapped[id]
-                    or current == false or (record.started and current and current ~= record.started) then
-                closed[record.area], unmapped[id] = true, nil
-            end
-        end
-        if next(closed) then sync_parked_areas() end
-        for area in pairs(closed) do workspace_closed(area) end
-        check_unmapped()
-    end, { timeout = 300, type = "oneshot" })
-end
-
 hl.on("config.reloaded", function()
     remember_desktop(hl.get_last_workspace())
     remember_desktop(hl.get_active_workspace())
@@ -710,11 +690,19 @@ hl.on("window.close", function(window)
     active_restore_pending[id] = nil
     if tonumber(area) and not games.is_workspace(tonumber(area)) then
         local origin, _, internal, client = parking_record(window)
-        unmapped[id] = { area = area, monitor = window.monitor, pid = window.pid,
+        local record = { area = area, monitor = window.monitor, pid = window.pid,
             started = games.process_start(window.pid), class = window.initial_class,
             title = window.initial_title, explicit = closing[id] ~= nil,
             parked = origin ~= nil, internal = internal, client = client }
-        check_unmapped()
+        unmapped[id] = record
+        hl.timer(function()
+            if unmapped[id] ~= record then return end
+            -- A live parked window remains mapped. An unmapped compositor
+            -- handle, even with a live process, must not reserve a number.
+            unmapped[id] = nil
+            sync_parked_areas()
+            workspace_closed(record.area)
+        end, { timeout = 300, type = "oneshot" })
     end
     closing[id], previous[id] = nil, nil
     hl.timer(sync_parked_areas, { timeout = 40, type = "oneshot" })
